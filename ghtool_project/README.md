@@ -5,6 +5,7 @@ Command line utilities to help replace some of the lost features of GitHub Class
 The full `ghtool` version of the program is now installable via `pip` from the `ghtool_project` directory.
 - To install: run `$ pip install -e .` from `ghtool_project/`
 - To run: `$ ghtool`
+- You can still run the command from this directory with `python ghtool.py ...`
 
 # CLI Input Schema.
 ```
@@ -26,6 +27,14 @@ ghtool
         ├── add
         └── delete
 ```
+## Data file:
+The `assignment`, `org`, and `repo` actions have been modified to use a standard csv format when using the `-f` flag. The file should have the following header row:
+- `class_id,gh_id,name`
+  - `class_id`: Identifier to separate classes (for example a period).
+  - `gh_id`: Student's GitHub username
+  - `name`: Identifier used to name local clones of repositories.
+  - e.g: `10,stuydw,dyrland-weaver.jonalf`
+Not all 3 entries are needed for all the actions, for example the `assignment create` action does not use the `name` field, so it can be left off.
 
 ## ghtool.py
 Usage: `python ghtool.py assignment|org|repo|team`
@@ -34,14 +43,15 @@ Usage: `python ghtool.py assignment|org|repo|team`
 - The first thing to do is add all students to the organization (`ghtool org users add`). Students must __accept__ the invitation via GitHub before they can be added to repositories, teams, etc.
 
 ### `ghtool.py assignment`
-Actions: `create (-i CLASS_ID GH_USERNAME | -f FILE) org_name base_repo`
+Actions: `create (-i CLASS_ID GH_USERNAME | -f FILE) [-t] [-p] org_name base_repo`
 - Will create repositories based on `base_repo` and invite students to have write access to the new repository.
-- If `base_repo` is a Template repository, the new repos will be made from that template.
-- If `base_repo` is a regular Repository, the new repos will be _forks_ of `base_repo`. 
+- If `base_repo` is a Template repository, the new repos will be made from that template (this can be manually triggered with the `-p` flag).
+- If `base_repo` is a regular Repository, the new repos will be _forks_ of `base_repo`.
 - Assumes that the assignment base and the created student repositories are all in the same organization (`org_name`)
 - The created repositories will be named `CLASS_ID-GH_USERNAME-ASSIGNMENT` (e.g. `10-jonalf-lab0`).
 - `ASSIGNMENT` will be the nave of the `base-repo`. If `base-repo` ends in `-base` or `-template`, those strings will not be included.
-- The `csv_file` assumes each line is the following format: `CLASS_ID,GH_USERNAME` (e.g. `10,jonalf`).
+- The `csv_file` assumes each line is the following format: `class_id,gh_id` (e.g. `10,jonalf`).
+- If the `-t` flag is used, then the `gh_id` column of the data file will be interpreted as a __team__ name instead of an individual github user. The team will be given write access to the repository.
 
 
 ### `ghtool repo`
@@ -113,3 +123,7 @@ There are two places where you need to ensure permissions are correct:
   - Under Settings --> General --> Features
     - Select **Allow forking**
   - If you want the student repositories to be private, the template repository must be private as well.
+
+## AI Usage
+- Gemini and ChatGPT were initially consulted to help determine the initial direction to go (i.e. using the GH python module or REST API with requests). At this point, almost none of the AI provided code is still present in the files that handle the requests to GitHub.
+- ChatGPT provided the initial chunk of the command line parsing code, present in `cli.py`. That code is still largely intact, forming the parsing for the `assignment` and `org` actions.
